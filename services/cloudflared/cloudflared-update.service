@@ -1,0 +1,12 @@
+[Unit]
+Description=Update cloudflared
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=DEBIAN_FRONTEND=noninteractive
+# cloudflared is installed from Cloudflare's apt repo, so `cloudflared update`
+# refuses to run: upgrade the package instead, restart the tunnel only if the
+# version changed. "$$" is a literal "$" for the shell (systemd escaping).
+ExecStart=/bin/sh -c 'set -e; before=$$(cloudflared --version); apt-get update -q; apt-get install -y -q --only-upgrade cloudflared; if [ "$$(cloudflared --version)" != "$$before" ]; then systemctl restart cloudflared; fi'
