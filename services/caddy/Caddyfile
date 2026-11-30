@@ -1,0 +1,36 @@
+{
+	email {$ACME_EMAIL}
+
+	servers {
+		# Only trust forwarded headers coming from the cloudflared LXC
+		trusted_proxies static 192.168.1.202/32
+		# Real visitor IP, as set by Cloudflare
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
+}
+
+# One wildcard site: a single certificate covers every subdomain
+*.{$DOMAIN} {
+	tls {
+		# DNS-01 challenge: no port needs to be open to the Internet
+		dns cloudflare {env.CF_API_TOKEN}
+	}
+
+	@n8n host n8n.{$DOMAIN}
+	handle @n8n {
+		reverse_proxy 192.168.1.203:5678
+	}
+
+	@nextcloud host nextcloud.{$DOMAIN}
+	handle @nextcloud {
+		# CalDAV/CardDAV auto-discovery for calendar and contact clients
+		redir /.well-known/carddav /remote.php/dav 301
+		redir /.well-known/caldav /remote.php/dav 301
+		reverse_proxy 192.168.1.204:80
+	}
+
+	# Unknown subdomain: drop the connection
+	handle {
+		abort
+	}
+}

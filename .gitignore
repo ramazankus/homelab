@@ -31,3 +31,6 @@ known_hosts
 __pycache__/
 *.pyc
 .venv/
+
+# macOS
+.DS_Store
