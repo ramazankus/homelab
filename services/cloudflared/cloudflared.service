@@ -1,0 +1,17 @@
+[Unit]
+Description=Cloudflare Tunnel client
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+TimeoutStartSec=15
+Type=notify
+# Updates are handled by cloudflared-update.timer.
+# /etc/cloudflared/token (root, chmod 600) holds the raw tunnel token only, no KEY=VALUE
+# (see .env.example). Tunnel routes are managed in the Cloudflare Zero Trust dashboard.
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run --token-file /etc/cloudflared/token
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
