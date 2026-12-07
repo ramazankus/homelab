@@ -11,17 +11,42 @@
 
 # One wildcard site: a single certificate covers every subdomain
 *.{$DOMAIN} {
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10MiB
+			roll_keep 5
+			roll_keep_for 720h
+		}
+		format filter {
+			wrap json
+			fields {
+				# Never log request headers (secrets may use any X-* name)
+				request>headers delete
+				# Never log query strings (tokens, OAuth codes)
+				request>uri regexp `\?.*$` `?REDACTED`
+			}
+		}
+	}
+
 	tls {
 		# DNS-01 challenge: no port needs to be open to the Internet
 		dns cloudflare {env.CF_API_TOKEN}
 	}
 
-	@n8n host n8n.{$DOMAIN}
+	@n8n {
+		host n8n.{$DOMAIN}
+		# Only through the Cloudflare tunnel (cloudflared LXC)
+		remote_ip 192.168.1.202
+	}
 	handle @n8n {
 		reverse_proxy 192.168.1.203:5678
 	}
 
-	@nextcloud host nextcloud.{$DOMAIN}
+	@nextcloud {
+		host nextcloud.{$DOMAIN}
+		# Only from the tailnet (IPv4 CGNAT range + Tailscale IPv6 ULA)
+		remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48
+	}
 	handle @nextcloud {
 		# CalDAV/CardDAV auto-discovery for calendar and contact clients
 		redir /.well-known/carddav /remote.php/dav 301
