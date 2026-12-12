@@ -1,10 +1,10 @@
 services:
   n8n:
-    image: docker.n8n.io/n8nio/n8n:latest
+    image: docker.n8n.io/n8nio/n8n:2.49.9
     container_name: n8n
     restart: unless-stopped
     ports:
-      - "5678:5678"
+      - "0.0.0.0:5678:5678"
     environment:
       - N8N_HOST=n8n.${DOMAIN}
       - N8N_PROTOCOL=https
@@ -17,6 +17,7 @@ services:
       # Encrypts stored credentials: must never change, keep a backup
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
       - N8N_RUNNERS_ENABLED=true
+      - N8N_RUNNERS_TASK_TIMEOUT=300
       - N8N_DIAGNOSTICS_ENABLED=false
     volumes:
       - n8n_data:/home/node/.n8n
