@@ -43,6 +43,7 @@ All containers are unprivileged Debian 12 LXCs with static IPs and start on boot
 |---|---|---|
 | `local-lvm` | LVM-thin (system disk) | LXC root filesystems |
 | `DATA` | ZFS mirror, 2 × 8 TB | Nextcloud data (`DATA/nextcloud`, 2 TB quota) |
+| `backup-data` | Directory on `DATA` (`/DATA/backup`) | vzdump backups only |
 
 **LXC resources**
 
@@ -50,7 +51,7 @@ All containers are unprivileged Debian 12 LXCs with static IPs and start on boot
 |---|---|---|---|---|
 | 100 | 1 | 512 MB | 4 GB | `/dev/net/tun` passed through for Tailscale |
 | 101 | 1 | 512 MB | 4 GB | |
-| 102 | 2 | 2 GB | 8 GB | `nesting` + `keyctl` for Docker |
+| 102 | 2 | 2 GB | 16 GB | `nesting` + `keyctl` for Docker |
 | 103 | 2 | 4 GB | 16 GB | `nesting` + `keyctl`, ZFS dataset bind-mounted at `/mnt/ncdata` |
 
 ## Repository layout
