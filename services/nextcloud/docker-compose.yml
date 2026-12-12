@@ -30,7 +30,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "80:80"
+      - "0.0.0.0:80:80"
     environment:
       - POSTGRES_HOST=db
       - POSTGRES_DB=nextcloud
