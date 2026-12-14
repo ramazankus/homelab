@@ -1,0 +1,14 @@
+[Unit]
+Description=Spin down the WD data disks after 30 min idle (hdparm -S 241)
+# The disk firmware counts the 30 min itself. smartd polls every 3 h
+# (/etc/default/smartmontools: -i 10800) so it no longer resets that timer.
+After=zfs-import.target
+
+[Service]
+Type=oneshot
+# Disks are matched by model (no serial in the unit). "$$" is a literal "$" for the shell.
+ExecStart=/bin/sh -c 'for b in /sys/block/sd*; do grep -q WD80EFPX "$$b/device/model" 2>/dev/null && /usr/sbin/hdparm -S 241 "/dev/$${b##*/}"; done; true'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

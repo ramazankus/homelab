@@ -43,6 +43,13 @@ echo "== Hôte"
 mkdir -p "$ROOT"/host "$ROOT"/proxmox/{lxc,vm}
 r 'cat /etc/network/interfaces'      > "$ROOT/host/interfaces"
 r 'cat /etc/pve/storage.cfg'         > "$ROOT/host/storage.cfg"
+# Power management: kernel command line, smartd polling interval, custom units
+mkdir -p "$ROOT/host/systemd"
+r 'grep -E "^GRUB_CMDLINE_LINUX(_DEFAULT)?=" /etc/default/grub' > "$ROOT/host/grub-cmdline"
+r 'grep -vE "^\s*(#|$)" /etc/default/smartmontools'            > "$ROOT/host/smartmontools"
+for u in cpu-powersave.service hdd-spindown.service; do
+  r "cat /etc/systemd/system/$u" > "$ROOT/host/systemd/$u"
+done
 if r 'crontab -l 2>/dev/null || true' | grep -v '^#' | grep -q .; then
   warn "crontab root non vide : à documenter"
 fi

@@ -54,10 +54,24 @@ All containers are unprivileged Debian 12 LXCs with static IPs and start on boot
 | 102 | 2 | 2 GB | 16 GB | `nesting` + `keyctl` for Docker |
 | 103 | 2 | 4 GB | 16 GB | `nesting` + `keyctl`, ZFS dataset bind-mounted at `/mnt/ncdata` |
 
+**Power management**: the goal is a low idle draw, with the HDDs asleep whenever Nextcloud is not in use.
+
+| What | Setting | Where |
+|---|---|---|
+| CPU | `powersave` governor + `balance_performance` EPP (amd-pstate-epp) | `host/systemd/cpu-powersave.service` |
+| PCIe | ASPM policy `powersupersave` | `host/grub-cmdline` |
+| NVMe (system disk) | Default APST (all idle states allowed). Earlier dropouts went away with firmware `8B2QJXD7`; if they come back, add `nvme_core.default_ps_max_latency_us=10000` to the kernel command line | `host/grub-cmdline` |
+| HDDs (`DATA`) | Spin down after 30 min idle (`hdparm -S 241`, timer kept by the disk firmware) | `host/systemd/hdd-spindown.service` |
+| smartd | Polls every 3 h (`-i 10800`) and skips sleeping disks (`-n standby` in `smartd.conf`); a 30 min poll would reset the disks' idle timer forever | `host/smartmontools` |
+| ZFS | `atime=off` on `DATA` | `zfs set atime=off DATA` |
+| Proxmox HA | `pve-ha-lrm` and `pve-ha-crm` disabled (single node, no HA resources) | `systemctl disable --now` |
+| Scheduling | Sunday wake-ups grouped around midnight: ZFS trim/scrub at 00:24 (`/etc/cron.d/zfsutils-linux`), vzdump at 00:30, Nextcloud maintenance window from 00:00 (winter) / 01:00 (summer) | `/etc/pve/jobs.cfg` |
+
 ## Repository layout
 
 ```
-host/          Proxmox network and storage definitions
+host/          Proxmox network and storage definitions, kernel command line,
+               smartd options, power-management units (host/systemd/)
 proxmox/lxc/   LXC configs (MAC addresses masked)
 services/      Per-service config + .env.example
 scripts/       export.sh: pulls configs from the host and sanitizes them
@@ -86,7 +100,7 @@ First-time setup of the hook: `brew install gitleaks pre-commit && pre-commit in
 
 ## Rebuild
 
-1. Install Proxmox VE and import or recreate the `DATA` pool (`host/storage.cfg`).
+1. Install Proxmox VE and import or recreate the `DATA` pool (`host/storage.cfg`). Apply the host settings: kernel command line from `host/grub-cmdline` (then `update-grub`), `smartd_opts` from `host/smartmontools`, units from `host/systemd/` (`systemctl enable --now`), `zfs set atime=off DATA`, and disable `pve-ha-lrm` / `pve-ha-crm`.
 2. Recreate each LXC from `proxmox/lxc/` (Proxmox assigns new MAC addresses).
 3. Copy `services/` to the containers: Caddyfile → `/etc/caddy/`, `override.conf` → `/etc/systemd/system/caddy.service.d/`, cloudflared units → `/etc/systemd/system/`, Compose projects → `/opt/<service>/`.
 4. Restore each env file from the password manager.
