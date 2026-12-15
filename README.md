@@ -29,7 +29,7 @@ flowchart LR
 | 100 | caddy | 192.168.1.201 | Reverse proxy, TLS | Caddy 2 + Cloudflare DNS module, Tailscale |
 | 101 | cloudflared | 192.168.1.202 | Cloudflare Tunnel | cloudflared, daily auto-update timer |
 | 102 | n8n | 192.168.1.203 | Workflow automation | Docker Compose |
-| 103 | nextcloud | 192.168.1.204 | Files, calendar, contacts | Docker Compose: Nextcloud, PostgreSQL 16, Redis 7, cron |
+| 103 | nextcloud | 192.168.1.204 | Files, calendar, contacts | Docker Compose: Nextcloud 34 (pinned major), PostgreSQL 16, Redis 7, cron every 30 min |
 
 All containers are unprivileged Debian 12 LXCs with static IPs and start on boot.
 
@@ -65,7 +65,10 @@ All containers are unprivileged Debian 12 LXCs with static IPs and start on boot
 | smartd | Polls every 3 h (`-i 10800`) and skips sleeping disks (`-n standby` in `smartd.conf`); a 30 min poll would reset the disks' idle timer forever | `host/smartmontools` |
 | ZFS | `atime=off` on `DATA` | `zfs set atime=off DATA` |
 | Proxmox HA | `pve-ha-lrm` and `pve-ha-crm` disabled (single node, no HA resources) | `systemctl disable --now` |
+| Nextcloud | Log files on the SSD (`nc_logs` volume), app store disabled (its catalog cache lives on the HDDs), Text rich workspaces disabled (`text workspace_available=0`: otherwise every desktop-client discovery reads each folder's `Readme.md`), background jobs every 30 min, maintenance window from 23:00 UTC (`maintenance_window_start=23`) | `services/nextcloud/` |
 | Scheduling | Sunday wake-ups grouped around midnight: ZFS trim/scrub at 00:24 (`/etc/cron.d/zfsutils-linux`), vzdump at 00:30, Nextcloud maintenance window from 00:00 (winter) / 01:00 (summer) | `/etc/pve/jobs.cfg` |
+
+To turn the Nextcloud app store back on: `pct exec 103 -- docker exec -u www-data nextcloud php occ config:system:set appstoreenabled --value=true --type=boolean`.
 
 ## Repository layout
 
@@ -102,7 +105,7 @@ First-time setup of the hook: `brew install gitleaks pre-commit && pre-commit in
 
 1. Install Proxmox VE and import or recreate the `DATA` pool (`host/storage.cfg`). Apply the host settings: kernel command line from `host/grub-cmdline` (then `update-grub`), `smartd_opts` from `host/smartmontools`, units from `host/systemd/` (`systemctl enable --now`), `zfs set atime=off DATA`, and disable `pve-ha-lrm` / `pve-ha-crm`.
 2. Recreate each LXC from `proxmox/lxc/` (Proxmox assigns new MAC addresses).
-3. Copy `services/` to the containers: Caddyfile → `/etc/caddy/`, `override.conf` → `/etc/systemd/system/caddy.service.d/`, cloudflared units → `/etc/systemd/system/`, Compose projects → `/opt/<service>/`.
+3. Copy `services/` to the containers: Caddyfile → `/etc/caddy/`, `override.conf` → `/etc/systemd/system/caddy.service.d/`, cloudflared units → `/etc/systemd/system/`, Compose projects and `crontab-www-data` → `/opt/<service>/`.
 4. Restore each env file from the password manager.
 5. Restore data from backups, then `docker compose up -d` / `systemctl start`.
 
