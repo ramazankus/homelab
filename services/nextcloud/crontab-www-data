@@ -1,0 +1,2 @@
+# Nextcloud background jobs: every 30 min (single, occasional user)
+*/30 * * * * php -f /var/www/html/cron.php

@@ -86,6 +86,7 @@ for u in cloudflared.service cloudflared-update.service cloudflared-update.timer
 done
 get 102 /opt/n8n/docker-compose.yml | anon                           > "$S/n8n/docker-compose.yml"
 get 103 /opt/nextcloud/docker-compose.yml | anon                     > "$S/nextcloud/docker-compose.yml"
+get 103 /opt/nextcloud/crontab-www-data                              > "$S/nextcloud/crontab-www-data"
 
 echo "== Variables d'environnement (noms uniquement)"
 names_remote() { r "pct exec $1 -- sed -nE 's/^([A-Za-z_][A-Za-z0-9_]*)=.*/\\1/p' $2" | sort -u; }

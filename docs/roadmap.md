@@ -12,7 +12,7 @@ Planned work, ready to be turned into GitHub issues. Suggested order: cleanup of
 ## Security
 
 - [ ] **Remove unused Proxmox API user and role** left over from a deleted test container. `security` `cleanup`
-- [ ] **Pin the remaining Docker image versions**: `nextcloud:apache`, `postgres:16-alpine`, `redis:7-alpine` (n8n is pinned). `security` `docker`
+- [ ] **Pin Docker images to full versions**: n8n is pinned to a full version; `nextcloud:34-apache`, `postgres:16-alpine` and `redis:7-alpine` only to their major. Pin by full version or digest for reproducible rebuilds. `security` `docker`
 - [ ] **Automate image updates with Renovate**: one PR per new version. `automation` `docker`
 - [ ] **Restrict n8n (`:5678`) and Nextcloud (`:80`) to Caddy** with Proxmox firewall rules: they are currently reachable from the whole LAN. `security` `network`
 - [ ] **Document Cloudflare Tunnel public hostnames**, or move them to a local `config.yml`: today they only exist in the dashboard. `docs` `network`

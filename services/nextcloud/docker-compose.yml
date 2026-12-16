@@ -23,7 +23,7 @@ services:
     command: redis-server --requirepass ${REDIS_PASSWORD}
 
   app:
-    image: nextcloud:apache
+    image: nextcloud:34-apache
     container_name: nextcloud
     restart: unless-stopped
     depends_on:
@@ -54,10 +54,12 @@ services:
       - nc_app:/var/www/html
       # ZFS dataset DATA/nextcloud, bind-mounted from the host into the LXC
       - /mnt/ncdata:/var/www/html/data
+      # Nextcloud logs on the SSD (keeps the HDDs asleep)
+      - nc_logs:/var/log/nextcloud
 
-  # Runs Nextcloud background jobs every 5 minutes
+  # Runs Nextcloud background jobs every 30 minutes (see crontab-www-data)
   cron:
-    image: nextcloud:apache
+    image: nextcloud:34-apache
     container_name: nextcloud-cron
     restart: unless-stopped
     depends_on:
@@ -66,7 +68,11 @@ services:
     volumes:
       - nc_app:/var/www/html
       - /mnt/ncdata:/var/www/html/data
+      - ./crontab-www-data:/var/spool/cron/crontabs/www-data:ro
+      # Nextcloud logs on the SSD (keeps the HDDs asleep)
+      - nc_logs:/var/log/nextcloud
 
 volumes:
   nc_app:
   db_data:
+  nc_logs:
