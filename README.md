@@ -26,8 +26,8 @@ flowchart LR
 
 | ID | Name | IP | Role | Stack |
 |---|---|---|---|---|
-| 100 | caddy | 192.168.1.201 | Reverse proxy, TLS | Caddy 2 + Cloudflare DNS module, Tailscale |
-| 101 | cloudflared | 192.168.1.202 | Cloudflare Tunnel | cloudflared, daily auto-update timer |
+| 100 | caddy | 192.168.1.201 | Reverse proxy, TLS | Caddy 2 custom build (Cloudflare DNS module), Tailscale |
+| 101 | cloudflared | 192.168.1.202 | Cloudflare Tunnel | cloudflared from Cloudflare's apt repo, daily auto-update timer |
 | 102 | n8n | 192.168.1.203 | Workflow automation | Docker Compose |
 | 103 | nextcloud | 192.168.1.204 | Files, calendar, contacts | Docker Compose: Nextcloud 34 (pinned major), PostgreSQL 16, Redis 7, cron every 30 min |
 
@@ -106,6 +106,23 @@ First-time setup of the hook: `brew install gitleaks pre-commit && pre-commit in
 1. Install Proxmox VE and import or recreate the `DATA` pool (`host/storage.cfg`). Apply the host settings: kernel command line from `host/grub-cmdline` (then `update-grub`), `smartd_opts` from `host/smartmontools`, units from `host/systemd/` (`systemctl enable --now`), `zfs set atime=off DATA`, and disable `pve-ha-lrm` / `pve-ha-crm`.
 2. Recreate each LXC from `proxmox/lxc/` (Proxmox assigns new MAC addresses).
 3. Copy `services/` to the containers: Caddyfile → `/etc/caddy/`, `override.conf` → `/etc/systemd/system/caddy.service.d/`, cloudflared units → `/etc/systemd/system/`, Compose projects and `crontab-www-data` → `/opt/<service>/`.
+   - **cloudflared**: add Cloudflare's apt repo first, otherwise the update timer never finds a new version:
+     ```bash
+     curl -fsSL https://pkg.cloudflare.com/cloudflare-public-v2.gpg -o /usr/share/keyrings/cloudflare-public-v2.gpg
+     cp services/cloudflared/cloudflared.list /etc/apt/sources.list.d/
+     apt-get update && apt-get install cloudflared
+     systemctl daemon-reload && systemctl enable --now cloudflared cloudflared-update.timer
+     ```
+   - **Caddy**: install the `caddy` apt package, then keep the custom build out of apt's way (a plain `apt upgrade` would otherwise replace it with the stock binary, which has no Cloudflare module and fails to start):
+     ```bash
+     caddy add-package github.com/caddy-dns/cloudflare
+     cp -a /usr/bin/caddy /usr/bin/caddy.custom
+     dpkg-divert --divert /usr/bin/caddy.default --rename /usr/bin/caddy
+     update-alternatives --install /usr/bin/caddy caddy /usr/bin/caddy.default 10
+     update-alternatives --install /usr/bin/caddy caddy /usr/bin/caddy.custom 50
+     apt-get install --reinstall caddy
+     ```
+     To update the custom build later: `caddy upgrade` (keeps the module), then `systemctl restart caddy`.
 4. Restore each env file from the password manager.
 5. Restore data from backups, then `docker compose up -d` / `systemctl start`.
 
