@@ -28,7 +28,7 @@ flowchart LR
 |---|---|---|---|---|
 | 100 | caddy | 192.168.1.201 | Reverse proxy, TLS | Caddy 2 custom build (Cloudflare DNS module), Tailscale |
 | 101 | cloudflared | 192.168.1.202 | Cloudflare Tunnel | cloudflared from Cloudflare's apt repo, daily auto-update timer |
-| 102 | n8n | 192.168.1.203 | Workflow automation | Docker Compose |
+| 102 | n8n | 192.168.1.203 | Workflow automation | Docker Compose, n8n 2.x (pinned) |
 | 103 | nextcloud | 192.168.1.204 | Files, calendar, contacts | Docker Compose: Nextcloud 34 (pinned major), PostgreSQL 16, Redis 7, cron every 30 min |
 
 All containers are unprivileged Debian 12 LXCs with static IPs and start on boot.
