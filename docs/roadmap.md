@@ -4,7 +4,7 @@ Planned work, ready to be turned into GitHub issues. Suggested order: cleanup of
 
 ## Backups (priority)
 
-- [ ] **Nightly vzdump backups for all LXCs**: snapshot mode, retention 7 daily / 4 weekly. Covers n8n data and the Nextcloud database, which currently live only on the system disk. `backup`
+- [ ] **Nightly vzdump backups for all LXCs**: snapshot mode, retention 7 daily / 4 weekly. Covers n8n data and the Nextcloud database, which currently live only on the system disk. Today: one weekly job (Sunday 00:30, right after the monthly ZFS trim/scrub at 00:24 so the HDDs wake once) covers all four LXCs, keep-last 4. `backup`
 - [ ] **Automatic ZFS snapshots for `DATA/nextcloud`**: vzdump skips bind mounts, and a mirror does not protect against deletion or ransomware. Use sanoid or zfs-auto-snapshot. `backup` `zfs`
 - [ ] **Off-site copy**: Proxmox Backup Server or encrypted cloud storage. `backup`
 - [ ] **Documented and tested restore**: restore one LXC and Nextcloud on a test machine, record the steps and time in `docs/`. `backup` `docs`
@@ -25,8 +25,8 @@ Planned work, ready to be turned into GitHub issues. Suggested order: cleanup of
 
 ## Host cleanup
 
-- [ ] **Remove duplicate storage entry**: `DATA` and `nas-data` point to the same ZFS pool. Check nothing uses `nas-data` first. `cleanup`
-- [ ] **Fix stale `/etc/hosts` entry**: the host name still maps to an old IP. `cleanup`
+- [x] **Remove duplicate storage entry**: `DATA` and `nas-data` point to the same ZFS pool. Check nothing uses `nas-data` first. `cleanup`
+- [x] **Fix stale `/etc/hosts` entry**: the host name still maps to an old IP. `cleanup`
 
 ## Next steps
 

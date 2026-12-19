@@ -64,7 +64,8 @@ echo "== LXC"
 LXC="$(r 'pct list' | awk 'NR>1{print $1" "$NF}')"
 rm -f "$ROOT"/proxmox/lxc/*.conf
 while read -r id name; do
-  r "cat /etc/pve/lxc/$id.conf" | anon > "$ROOT/proxmox/lxc/$id-$name.conf"
+  # meta: rtime=... changes at every container start: not configuration
+  r "cat /etc/pve/lxc/$id.conf" | grep -v '^meta:' | anon > "$ROOT/proxmox/lxc/$id-$name.conf"
   echo "  $id-$name.conf"
 done <<< "$LXC"
 
